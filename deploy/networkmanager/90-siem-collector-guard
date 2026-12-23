@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+action="${2:-}"
+
+controller="/usr/local/libexec/siem/enforce_home_runtime.sh"
+
+# Check the trusted network after relevant
+# NetworkManager changes on any interface.
+case "$action" in
+    up|down|dhcp4-change|reapply|\
+    connectivity-change|vpn-up|vpn-down)
+        exec "$controller"
+        ;;
+    *)
+        exit 0
+        ;;
+esac

@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My SIEM Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>My SIEM Dashboard</h1>
+        <p class="dashboard-subtitle"> Security Operations Dashboard | Event Monitoring | Detection | Alert Investigation</p>
+        <nav>
+             <a href="/">Dashboard</a>
+             <a href="/events">Events</a>
+             <a href="/alerts">Alerts</a>
+             <a href="/history">History</a>
+             <a href="/logout">Logout</a>
+        </nav>
+    </header>
+
+    <main class="dashboard-main">
+        <section class="summary-grid">
+          <a class="summary-card-link" href="{{ url_for('events') }}">
+            <div class="card">
+                <h3>Events</h3>
+                <div class="value">{{ data.summary.events }}</div>
+            </div>
+          </a>
+          <a class="summary-card-link" href="{{ url_for('alerts') }}">
+            <div class="card">
+                <h3>Alerts</h3>
+                <div class="value">{{ data.summary.alerts }}</div>
+            </div>
+          </a>
+          <a class="summary-card-link" href="/history">
+            <div class="card">
+                <h3>Alert History</h3>
+                <div class="value">{{ data.summary.alert_history }}</div>
+            </div>
+          </a>
+          <a class="summary-card-link" href="/alerts?status=open">
+            <div class="card">
+               <h3> Open Alerts</h3>
+               <div class="value">{{ data.summary.alert_status.get('open', 0) }}</div>
+            </div>
+          </a>
+          <a class="summary-card-link" href="/alerts?status=acknowledged">
+            <div class="card">
+                <h3>Acknowledged Alerts</h3>
+                <div class="value">{{ data.summary.alert_status.get('acknowledged', 0) }}</div>
+            </div>
+          </a>
+          <a class="summary-card-link" href="/alerts?status=closed">
+              <div class="card">
+                  <h3>Closed Alerts</h3>
+                  <div class="value">{{ data.summary.alert_status.get('closed', 0) }}</div>
+              </div>
+          </a>
+          <a class="summary-card-link" href="/alerts?severity=high">
+              <div class="card">
+                  <h3>High Severity Alerts</h3>
+                  <div class="value">{{ data.summary.alert_severity.get('high', 0) }}</div>
+              </div>
+          </a>
+        </section>
+        
+        <div class="dashboard-two-column">
+
+        <section class="section">
+            <h2>Alerts by Severity</h2>
+            {% set total_alerts = data.summary.alerts %}
+            {% set high_alerts = data.summary.alert_severity.get('high', 0) %}
+            {% set medium_alerts = data.summary.alert_severity.get('medium', 0) %}
+            {% set low_alerts = data.summary.alert_severity.get('low', 0) %}
+
+            <div class="dashboard-bar-chart">
+
+                <div class="chart-row">
+                    <div class="chart-label">High</diV>
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar severity-high"
+                            style="width: {{ (high_alerts / total_alerts * 100) if total_alerts else 0 }}%;">
+                        </div>
+                    </div>
+                    <div class="chart-value">{{ high_alerts }}</div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="chart-label">Medium</div>
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar severity-medium"
+                            style="width: {{ (medium_alerts / total_alerts * 100) if total_alerts else 0 }}%;">
+                        </div>
+                   </div>
+                   <div class="chart-value">{{ medium_alerts }}</div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="chart-label">Low</div>
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar severity-low"
+                            style="width: {{ (low_alerts / total_alerts * 100) if total_alerts else 0 }}%;">
+                        </div>
+                    </div>
+                    <div class="chart-value">{{ low_alerts }}</div>
+                </div>
+               
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Alerts by Status</h2>
+
+            {% set open_alerts = data.summary.alert_status.get('open', 0) %}
+            {% set acknowledged_alerts = data.summary.alert_status.get('acknowledged', 0) %}
+            {% set closed_alerts = data.summary.alert_status.get('closed', 0) %}
+
+            <div class="dashboard-bar-chart">
+
+                <div class="chart-row">
+                    <div class="chart-label">Open</div>
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar status-open"
+                            style="width: {{ (open_alerts / data.summary.alerts * 100) if data.summary.alerts else 0 }}%;">
+                        </div>
+                    </div>
+                    <div class="chart-value">{{ open_alerts }}</div>
+            </div>
+
+            <div class="chart-row">
+                <div class="chart-label">Acknowledged</div>
+                <div class="chart-track">
+                    <div
+                        class="chart-bar status-acknowledged"
+                        style="width: {{ (acknowledged_alerts /data.summary.alerts * 100) if data.summary.alerts else 0 }}%;">
+                    </div>
+                </div>
+                <div class="chart-value">{{ acknowledged_alerts }}</div>
+            </div>
+
+            <div class="chart-row">
+                <div class="chart-label">Closed</div>
+                <div class="chart-track">
+                    <div
+                        class="chart-bar status-closed"
+                        style="width: {{ (closed_alerts / data.summary.alerts * 100) if data.summary.alerts else 0 }}%;">
+                    </div>
+               </div>
+               <div class="chart-value">{{ closed_alerts }}</div>
+           </div>
+        </section>
+
+        <section class="section">
+            <h2>Alerts by Type</h2>
+
+            {% set alert_types = data.summary.alert_types %}
+            {% set total_alerts = data.summary.alerts %}
+
+            <div class="dashboard-bar-chart">
+
+                {% for alert_type, count in alert_types.items() %}
+                <div class="chart-row">
+                    <div class="chart-label">{{ alert_type }}</div>
+
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar alert-type-bar"
+                            style="width: {{ (count / total_alerts * 100) if total_alerts else 0 }}%;">
+                        </div>
+                    </div>
+
+                    <div class="chart-value">{{ count }}</div>
+                </div>
+                {% endfor %}
+
+            </div>
+        </section>
+
+        <section class="section">
+            <h2>Events by Severity</h2>
+
+            {% set total_events = data.summary.events %}
+            {% set high_events = data.summary.event_severity.get('high', 0) %}
+            {% set medium_events = data.summary.event_severity.get('medium', 0) %}
+            {% set low_events = data.summary.event_severity.get('low', 0) %}
+
+            <div class="dashboard-bar-chart">
+
+                <div class="chart-row">
+                    <div class="chart-label">High</div>
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar severity-high"
+                            style="width: {{ (high_events / total_events * 100) if total_events else 0 }}%;">
+                        </div>
+                    </div>
+                    <div class="chart-value">{{ high_events }}</div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="chart-label">Medium</div>
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar severity-medium"
+                            style="width: {{ (medium_events / total_events * 100) if total_events else 0 }}%;">
+                        </div>
+                    </div>
+                    <div class="chart-value">{{ medium_events }}</div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="chart-label">Low</div>
+                    <div class="chart-track">
+                        <div
+                            class="chart-bar severity-low"
+                            style="width: {{ (low_events / total_events * 100) if total_events else 0 }}%;">
+                        </div>
+                    </div>
+                    <div class="chart-value">{{ low_events }}</div>
+                </div>
+            </div>
+        </section>
+
+        </div>
+
+        <div class="dashboard-two-column">
+
+        <section class="section">
+             <h2>Recent Event Activity</h2>
+
+             {% if data.event_activity %}
+
+                 {% set max_event = data.event_activity | map(attribute='count') | max %}
+
+                 <div class="dashboard-bar-chart">
+
+                     {% for item in data.event_activity %}
+                     <div class="chart-row">
+                         <div class="chart-label">{{ item.date }}</div>
+
+                         <div class="chart-track">
+                             <div
+                                 class="chart-bar alert-type-bar"
+                                 style="width: {{ (item.count / max_event_count * 100) if max_event_count else 0 }}%;">
+                             </div>
+                         </div>
+
+                         <div class="chart-value">{{ item.count }}</div>
+                     </div>
+                     {% endfor %}
+
+                 </div>
+
+             {% else %}
+                 <p>No event activity available.</p>
+             {% endif %}
+        </section>
+
+        <section class="section">
+            <h2>Recent Alert Activity</h2>
+
+            {% if data.alert_activity %}
+
+                {% set max_alert_count = data.alert_activity | map(attribute='count') | max %}
+
+                <div class="dashboard-bar-chart">
+
+                    {% for item in data.alert_activity %}
+                    <div class="chart-row">
+                        <div class="chart-label">{{ item.date }}</div>
+
+                        <div class="chart-track">
+                            <div
+                                class="chart-bar alert-type-bar"
+                                style="width: {{ (item.count / max_alert_count * 100) if max_alert_count else 0 }}%;">
+                            </div>
+                        </div>
+
+                        <div class="chart-value">{{ item.count }}</div>
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+                <p>No alert activity available.</p>
+            {% endif %}
+        </section>
+
+        </div>
+
+        <section class="section">
+            <h2>Recent High-Severity Alerts</h2>
+
+            {% if data.recent_high_severity_alerts %}
+
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                         <th>ID</th>
+                         <th>Hostname</th>
+                         <th>Username</th>
+                         <th>Alert Type</th>
+                         <th>Status</th>
+                         <th>Severity</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for alert in data.recent_high_severity_alerts %}
+                    <tr>
+                        <td>
+                            <a class="alert-id-link" href="/alerts/{{ alert.alert_id }}">
+                                {{ alert.alert_id }}
+                            </a>
+                        </td>
+
+                        <td>
+                            <a href="/alerts?hostname={{ alert.hostname }}">
+                                {{ alert.hostname }}
+                            </a>
+                        </td>
+
+                        <td>
+                            <a href="/alerts?username={{ alert.username }}">
+                                {{ alert.username }}
+                            </a>
+                        </td>
+
+                        <td>
+                            <a href="/alerts?alert_type={{ alert.alert_type|urlencode }}">
+                                {{ alert.alert_type }}
+                            </a>
+                        </td>
+
+                        <td>
+                            <a href="/alerts?status={{ alert.status }}">
+                                <span class="severity-badge status-{{ alert.status|lower }}">
+                                    {{ alert.status }}
+                                </span>
+                            </a>
+                        </td>
+
+                        <td>
+                            <a href="/alerts?severity=high">
+                                <span class="severity-badge severity-high">
+                                    {{ alert.severity }}
+                                </span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% else %}
+                <p>No recent high-severity alerts available.</p>
+            {% endif %}
+        </section>
+
+        <section class="section">
+            <h2>Recent Alerts</h2>
+
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Hostname</th>
+                        <th>Alert Type</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                   </tr>
+               </thead>
+               <tbody>
+                   {% for alert in data.recent_alerts %}
+                   <tr>
+                      <td>
+                         <a class="alert-id-link" href="/alerts/{{ alert.alert_id }}">
+                             {{ alert.alert_id }}
+                         </a>
+                      </td>
+                      <td>
+                         <a href="/alerts?hostname={{ alert.hostname }}">
+                             {{ alert.hostname }}
+                         </a>
+                      </td>
+                      <td>
+                         <a href="/alerts?alert_type={{ alert.alert_type|urlencode }}">
+                             {{ alert.alert_type }}
+                         </a>
+                      </td>
+                      <td>
+                         <a href="/alerts?severity={{ alert.severity }}">
+                             <span class="severity-badge severity-{{ alert.severity|lower }}">
+                                 {{ alert.severity }}
+                             </span>
+                         </a>
+                      </td>
+                      <td>
+                         <a href="/alerts?status={{ alert.status }}">
+                             <span class="status-badge status-{{ alert.status|lower }}">
+                                 {{ alert.status }}
+                             </span>
+                         </a>
+                      </td>
+                  </tr>
+                  {% endfor %}
+              </tbody>
+           </table>
+         </section>
+
+         <div class="dashboard-two-column">
+
+         <section class="section">
+             <h2>Top Source IPs</h2>
+
+             {% if data.top_source_ips %}
+
+                 {% set max_source_count = data.top_source_ips | map(attribute='count') | max %}
+
+                 <div class="dashboard-bar-chart">
+
+                     {% for item in data.top_source_ips %}
+                     <div class="chart-row">
+                         <div class="chart-label">
+                             <a href="/events?source_ip={{ item.source_ip }}">
+                                 {{ item.source_ip }}
+                             </a>
+                         </div>
+
+                         <div class="chart-track">
+                             <div
+                                 class="chart-bar alert-type-bar"
+                                 style="width: {{ (item.count / max_source_count * 100) if max_source_count else 0 }}%;">
+                             </div>
+                         </div>
+
+                         <div class="chart-value">{{ item.count }}</div>
+                     </div>
+                     {% endfor %}
+
+                 </div>
+
+                {% else %}
+                    <p>No source IP data available.</p>
+                {% endif %}
+         </section>
+
+         <section class="section">
+             <h2>Top Hostnames</h2>
+
+             {% if data.top_hostnames %}
+
+                 {% set max_hostname_count = data.top_hostnames | map(attribute='count') | max %}
+
+                 <div class="dashboard-bar-chart">
+
+                 {% for item in data.top_hostnames %}
+                 <div class="chart-row">
+                     <div class="chart-label">
+                         <a href="/events?hostname={{ item.hostname }}">
+                             {{ item.hostname }}
+                         </a>
+                     </div>
+
+                     <div class="chart-track">
+                         <div
+                             class="chart-bar alert-type-bar"
+                             style="width: {{ (item.count / max_hostname_count * 100) if max_hostname_count else 0 }}%;">
+                         </div>
+                     </div>
+
+                     <div class="chart-value">{{ item.count }}</div>
+                 </div>   
+                 {% endfor %}
+
+               </div>
+             {% else %}
+                 <p>No hostname data available.</p>
+             {% endif %}
+         </section>
+
+         </div>
+         
+         <div class="dashboard-two-column">
+
+         <section class="section">
+             <h2>Top Usernames</h2>
+
+             {% if data.top_usernames %}
+
+                 {% set max_username_count = data.top_usernames | map(attribute='count') | max %}
+
+                 <div class="dashboard-bar-chart">
+
+                     {% for item in data.top_usernames %}
+                     <div class="chart-row">
+                         <div class="chart-label">
+                             <a href="/events?username={{ item.username }}">
+                                 {{ item.username }}
+                             </a>
+                         </div>
+
+                         <div class="chart-track">
+                             <div
+                                 class="chart-bar alert-type-bar"
+                                 style="width: {{ (item.count / max_username_count * 100) if max_username_count else 0 }}%;">
+                             </div>
+                         </div>
+
+                         <div class="chart-value">{{ item.count }}</div>
+                     </div>
+                     {% endfor %}
+
+                 </div>
+
+             {% else %}
+                 <p>No username data available.</p>
+             {% endif %}
+         </section>
+
+         <section class="section">
+             <h2>Top Event Type</h2>
+
+             {% if data.top_event_types %}
+
+                 {% set max_event_type_count = data.top_event_types | map(attribute='count') | max %}
+
+                 <div class="dashboard-bar-chart">
+
+                     {% for item in data.top_event_types %}
+                     <div class="chart-row">
+                         <div class="chart-label">
+                             <a href="/events?event_type={{ item.event_type|urlencode }}">
+                                 {{ item.event_type }}
+                             </a>
+                         </div>
+
+                         <div class="chart-track">
+                             <div
+                                 class="chart-bar alert-type-bar"
+                                 style="width: {{ (item.count / max_event_type_count * 100) if max_event_type_count else 0 }}%;">
+                             </div>
+                         </div>
+
+                         <div class="chart-value">{{ item.count}}</div>
+                     </div>
+                     {% endfor %}
+
+                 </div>
+             {% else %}
+                 <p>No event type data available.</p>
+             {% endif %}
+         </section>
+
+         </div>
+
+         <div class="dashboard-two-column">
+
+         <section class="section">
+             <h2>Top High-Severity Hostnames</h2>
+
+             {% if data.top_high_severity_hostnames %}
+
+                 {% set max_high_hostname_count = data.top_high_severity_hostnames | map(attribute='count') | max %}
+
+                 <div class="dashboard-bar-chart">
+
+                     {% for item in data.top_high_severity_hostnames %}
+                     <div class="chart-row">
+                         <div class="chart-label">
+                             <a href="/events?hostname={{ item.hostname }}&severity=high">
+                                 {{ item.hostname }}
+                             </a>
+                         </div>
+
+                         <div class="chart-track">
+                             <div
+                                 class="chart-bar severity-high"
+                                 style="width: {{ (item.count / max_high_hostname_count * 100) if max_hostname_count else 0 }}%;">
+                             </div>
+                         </div>
+
+                         <div class="chart-value">{{ item.count }}</div>
+
+                     </div>
+                     {% endfor %}
+
+                 </div>
+
+             {% else %}
+                 <p>No high-severity hostname data available.</p>
+             {% endif %}
+         </section>
+
+         <section class="section">
+             <h2>Top High-Severity Source IPs</h2>
+
+             {% if data.top_high_severity_source_ips %}
+
+                 {% set max_high_source_count = data.top_high_severity_source_ips | map(attribute='count') | max %}
+
+                 <div class="dashboard-bar-chart">
+
+                     {% for item in data.top_high_severity_source_ips %}
+                     <div class="chart-row">
+                         <div class="chart-label">
+                             <a href="/events?source_ip={{ item.source_ip }}&severity=high">
+                                 {{ item.source_ip }}
+                             </a>
+                         </div>
+
+                         <div class="chart-track">
+                             <div
+                                 class="chart-bar severity-high"
+                                 syle="width: {{ (item.count / max_high_source_count * 100) if max_high_source_count else 0 }}%;">
+                             </div>
+                         </div>
+
+                         <div class="chart-value">{{ item.count }}</div>
+
+                      </div>
+                      {% endfor %}
+
+                 </div>
+
+             {% else %}
+                 <p>No high-severity source IP data available.</p>
+             {% endif %}
+         </section>
+
+         </div>
+             
+         <section class="section">
+             <h2>Recent High-Severity Events</h2>
+
+             {% if data.recent_high_severity_events %}
+
+             <table cloass="dashboard-table">
+                 <thead>
+                     <tr>
+                         <th>ID</th>
+                         <th>Hostname</th>
+                         <th>Username</th>
+                         <th>Event Type</th>
+                         <th>Source IP</th>
+                         <th>Severity</th>
+                     </tr>
+                 </thead>
+
+                 <tbody>
+                     {% for event in data.recent_high_severity_events %}
+                     <tr>
+                         <td>
+                             <a class="event-id-link" href="/events/{{ event.id }}">
+                                 {{ event.id }}
+                             </a>
+                         </td>
+
+                         <td>
+                             <a href="/events?hostname={{ event.hostname }}">
+                                 {{ event.hostname }}
+                             </a>
+                         </td>
+
+                         <td>
+                             <a href="/events?username={{ event.username }}">
+                                 {{ event.username }}
+                             </a>
+                         </td>
+
+                         <td>
+                             <a href="/events?event_type={{ event.event_type|urlencode }}">
+                                 {{ event.event_type }}
+                             </a>
+                         </td>
+
+                         <td>
+                             <a href="/events?source_ip={{ event.source_ip }}">
+                                 {{ event.source_ip }}
+                             </a>
+                         </td>
+
+                         <td>
+                             <a href="/events?severity=high">
+                                 <span class="severity-badge severity-high">
+                                     {{ event.severity }}
+                                 </span>
+                             </a>
+                         </td>
+                     </tr>
+                     {% endfor %}
+                 </tbody>
+             </table>
+
+             {% else %}
+                 <p>No recent high-severity events available.</p>
+             {% endif %}
+         </section>
+          
+         <section class="section">
+             <h2>Recent Events</h2>
+
+             <table class="dashboard-table">
+                 <thead>
+                     <tr>
+                         <th>ID</th>
+                         <th>Hostname</th>
+                         <th>Event Type</th>
+                         <th>Source IP</th>
+                         <th>Severity</th>
+                     </tr>
+                 </thead>
+                 <tbody>
+                     {% for event in data.recent_events  %}
+                     <tr>
+                         <td>
+                            <a class="event-id-link" href="/events/{{ event.id }}">
+                                {{ event.id }}
+                            </a>
+                         </td>
+                         <td>
+                            <a href="/events?hostname={{ event.hostname }}">
+                                {{ event.hostname }}
+                            </a>
+                         </td>
+                         <td>
+                            <a href="/events?event_type={{ event.event_type|urlencode }}">
+                                {{ event.event_type }}
+                            </a>
+                         </td>
+                         <td>
+                            <a href="/events?source_ip={{ event.source_ip }}">
+                                {{ event.source_ip }}
+                            </a>
+                         </td>
+                         <td>
+                             <a href="/events?severity={{ event.severity }}">
+                                 <span class="severity-badge severity-{{ event.severity|lower }}">
+                                     {{ event.severity }}
+                                 </span>
+                             </a>
+                         </td>
+                     </tr>
+                     {% endfor %}
+                  </tbody>
+              </table>
+          </section>
+      </main>
+</body>
+</html>

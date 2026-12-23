@@ -1,0 +1,31 @@
+# Custom SIEM mTLS firewall example
+#
+# EXAMPLE ONLY — NOT READY FOR PRODUCTION.
+#
+# Replace:
+#   SIEM_IFACE with the trusted LAN interface
+#   192.0.2.x with the authorized clients' IPv4 addresses
+#
+# The 192.0.2.x addresses are documentation examples.
+#
+# Include the configured firewall file through nftables.
+# Do not flush the host's existing firewall ruleset.
+
+table inet siem_mtls {
+    chain input {
+        type filter hook input priority -10; policy accept;
+
+        # Block legacy SIEM ports on the LAN.
+        iifname "SIEM_IFACE" tcp dport { 5000, 9999 } counter drop
+
+        # Allow only authorized IPv4 sources to reach mTLS.
+        iifname "SIEM_IFACE" ip saddr { 192.0.2.10, 192.0.2.11, 192.0.2.12 } tcp dport 10003 counter accept
+
+        # Reject other traffic to the TLS port on the LAN.
+        iifname "SIEM_IFACE" tcp dport 10003 counter drop
+
+        # Reject traffic to the TLS port from other
+        # non-loopback interfaces.
+        iifname != { "SIEM_IFACE", "lo" } tcp dport 10003 counter drop
+    }
+}

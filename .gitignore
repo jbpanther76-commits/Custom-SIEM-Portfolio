@@ -1,0 +1,42 @@
+venv/
+__pycache__/
+*.pyc
+logs/
+backups/
+.env
+*.db
+*.sqlite
+*.sqlite3
+*_backup/
+*_backup.py
+*.save
+*_backups.py
+exports/*.csv
+database/database_before_web_status_update.py
+exports/alerts/
+
+# TLS certificates and private keys
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+
+# macOS Agent -Runtime Data
+agents/macos/*.jsonl
+agents/macos/*forwarded_ids.txt
+agents/macos/*.log
+
+# macOS Agent - Private Configuration
+agents/macos/*.env
+!agents/macos/config.example.env
+
+# macOS Agent - Local LaunchAgent COnfiguration
+agents/macos/*.plist
+!agents/macos/launchd.example.plist
+
+# Local backup files
+*.bak
+
+# Local production systemd configuration
+/deploy/systemd/siem-mtls-collector.service

@@ -1,0 +1,145 @@
+name: SIEM CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Full SIEM regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Configure Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.14.8'
+
+      - name: Install test dependencies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python --version
+          python -m pip install \
+            -r requirements.txt \
+            pytest==9.1.1
+          python -m pip check
+
+      - name: Run isolated SIEM regression
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          test "$GITHUB_ACTIONS" = "true"
+          test "$(id -u)" -ne 0
+
+          WORK="$(mktemp -d \
+            "$RUNNER_TEMP/siem-ci.XXXXXXXX")"
+
+          trap 'rm -rf -- "$WORK"' EXIT
+
+          git archive HEAD | tar -xf - -C "$WORK"
+
+          cd "$WORK"
+
+          for variable in \
+            SIEM_SECRET_KEY \
+            SIEM_PASSWORD_HASH \
+            SIEM_USERNAME \
+            SIEM_TLS_ALLOW_LAN \
+            SIEM_TLS_LISTEN_HOST \
+            SIEM_TLS_CERT_FILE \
+            SIEM_TLS_KEY_FILE
+          do
+            unset "$variable"
+          done
+
+          test ! -e .env
+          test ! -e database/siem.db
+          test ! -e logs/collector.log
+
+          mkdir -p database logs
+
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          from database.database import initialize_database
+
+          initialize_database()
+
+          db = Path("database/siem.db")
+
+          if not db.is_file():
+              raise RuntimeError(
+                  "Temporary database was not created"
+              )
+
+          with sqlite3.connect(db) as conn:
+              tables = {
+                  row[0]
+                  for row in conn.execute(
+                      "SELECT name FROM sqlite_master "
+                      "WHERE type = 'table'"
+                  )
+              }
+
+          required = {
+              "events",
+              "alerts",
+              "alert_history",
+          }
+
+          if not required.issubset(tables):
+              raise RuntimeError(
+                  "Temporary database schema incomplete"
+              )
+
+          print("Temporary database verification: PASS")
+          PY
+
+          test -d logs
+          test -w logs
+
+          echo "Temporary logging directory: PASS"
+
+          python -m pytest -q \
+            --junitxml="$WORK/pytest-results.xml"
+
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("pytest-results.xml").getroot()
+
+          cases = list(root.iter("testcase"))
+
+          passed = sum(
+              not any(
+                  case.find(tag) is not None
+                  for tag in ("failure", "error", "skipped")
+              )
+              for case in cases
+          )
+
+          print("Passing regression tests:", passed)
+          print("Minimum required passing tests: 329")
+
+          if passed < 329:
+              raise RuntimeError(
+                  "Regression baseline not satisfied"
+              )
+
+          print("Regression baseline: PASS")
+          PY

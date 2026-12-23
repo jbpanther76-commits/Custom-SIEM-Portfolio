@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic SIEM home-network security verification
+
+[Timer]
+OnActiveSec=30s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+Unit=siem-home-runtime-check.service
+
+[Install]
+WantedBy=timers.target

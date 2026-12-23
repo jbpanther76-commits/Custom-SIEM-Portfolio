@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM Alerts</title>
+    <link rel="stylesheet"href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+
+<body>
+
+
+<header>
+    <h1>SIEM Alert</h1>
+
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/events">Events</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/history">History</a>
+        <a href="/logout">Logout</a>
+    </nav>
+</header>
+
+
+<main>
+
+
+    <section class="section">
+        <h2>Filter Alerts</h2>
+
+        <form method="get" action="/alerts">
+
+            <div>
+                <label for="alert_id">Alert ID</label>
+                <input
+                    type="text"
+                    id="alert_id"
+                    name="alert_id"
+                    value="{{ alert_id }}"
+                >
+            </div>
+
+            <div>
+                <label for="severity">Severity</label>
+                <input type="text" id="severity" name="severity" value="{{ severity }}">
+            </div>
+
+            <div>
+                 <label for="status">Status</label>
+                 <input type="text" id="status" name="status" value="{{ status }}">
+            </div>
+
+            <div>
+                <label for="hostname">Hostname</label>
+                <input type="text" id="hostname" name="hostname" value="{{ hostname }}">
+            </div>
+
+            <div>
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" value="{{ username }}">
+            </div>
+
+            <div>
+                <label for="source_ip">Source IP</label>
+                <input type="text" id="source_ip" name="source_ip" value="{{ source_ip }}">
+            </div>
+
+            <div>
+                <label for="alert_type">Alert Type</label>
+                <input type="text" id="alert_type" name="alert_type" value="{{ alert_type }}">
+            </div>
+
+            <div>
+                <label for="notes">Notes</label>
+                <input type="text" id="notes" name="notes" value="{{ notes }}">
+            </div>
+
+            <div>
+                <button type="submit">Apply Filter</button>
+                <a href="/alerts">Clear Filters</a>
+            </div>
+
+
+         </form>
+         {% if alert_if or severity or status or hostname or username or source_ip or alert_type or notes %}
+         <p>
+            Active filters:
+            {% if alert_id %} Alert ID={{ alert_id }}{% endif %}
+            {% if severity %} Severity={{ severity }}{% endif %}
+            {% if status %} Status={{ status }}{% endif %}
+            {% if hostname %} Hostname={{ hostname }}{% endif %}
+            {% if username %} Username={{ username }}{% endif %}
+            {% if source_ip %} Source IP={{ source_ip }}{% endif %}
+            {% if alert_type %} Alert Type={{ alert_type }}{% endif %}
+            {% if notes %} Notes={{ notes }}{% endif %}
+         </p>
+         {% endif %}
+
+     </section>
+
+     <section class="section">
+         <h2>Alerts</h2>
+         <p>Showing {{ alerts|length }} alert(s)</p>
+
+         {% if alerts %}
+         <table class="alert-table">
+             <thead>
+                 <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Hostname</th>
+                    <th>Source IP</th>
+                    <th>Username</th>
+                    <th>Severity</th>
+                    <th>Failed Attempts</th>
+                    <th>Alert Type</th>
+                    <th>Status</th>
+                    <th>Notes</th>
+                    <th>Rule ID</th>
+                    <th>Rule Name</th>
+                    <th>MITRE Tactic</th>
+                    <th>MITRE Technique</th>
+                 </tr>
+             </thead>
+
+             <tbody>
+                 {% for alert in alerts %}
+                 <tr>
+                    <td>
+                       <a class="alert-id-link" href="{{ url_for('alert_details', alert_id=alert.alert_id) }}">
+                           {{ alert.alert_id }}
+                       </a>
+                    </td>
+                    <td>{{ alert.timestamp.replace("T", " ")[:19] }}</td>
+
+                    <td>
+                       <a href="{{ url_for('alerts', hostname=alert.hostname) }}">
+                           {{ alert.hostname }}
+                       </a>
+                    </td>
+
+                    <td>
+                       <a href="{{ url_for('alerts', source_ip=alert.source_ip) }}">
+                           {{ alert.source_ip }}
+                       </a>
+                    </td>
+
+                    <td>
+                       <a href="{{ url_for('alerts', username=alert.username) }}">
+                           {{ alert.username }}
+                       </a>
+                    </td>
+
+                    <td>
+                        <a href="{{ url_for('alerts', severity=alert.severity)  }}">
+                            <span class="severity-badge severity-{{ alert.severity|lower }}">
+                                {{ alert.severity }}
+                            </span>
+                        </a>
+                    </td>
+
+                    <td>{{ alert.failed_attempts }}</td>
+
+                    <td>
+                        <a href="{{ url_for('alerts', alert_type=alert.alert_type) }}">
+                            {{ alert.alert_type }}
+                        </a>
+                    </td>
+
+                    <td>
+                       <a href="{{ url_for('alerts', status=alert.status) }}">
+                           <span class="status-badge status-{{ alert.status|lower }}">
+                               {{ alert.status }}
+                           </span>
+                       </a>
+                    </td>
+
+                    <td>{{ alert.notes }}</td>
+                    <td>{{ alert.rule_id or "N/A" }}</td>
+                    <td>{{ alert.rule_name or "N/A" }}</td>
+                    <td>{{ alert.mitre_tactic or "N/A" }}</td>
+                    <td>{{ alert.mitre_technique or "N/A" }}</td>
+                 </tr>
+                 {% endfor %}
+             </tbody>
+         </table>
+
+         <div class="pagination-controls">
+
+             {% if page > 1 %}
+             <a href="{{ url_for(
+                 'alerts',
+                 page=page - 1,
+                 alert_id=alert_id,
+                 severity=severity,
+                 status=status,
+                 hostname=hostname,
+                 username=username,
+                 source_ip=source_ip,
+                 alert_type=alert_type,
+                 notes=notes
+             ) }}">
+                 PRevious
+             </a>
+             {% endif %}
+
+             <span>Page {{ page }}</span>
+
+             {% if has_next %}
+             <a href="{{ url_for(
+                 'alerts',
+                 page=page + 1,
+                 alert_id=alert_id,
+                 severity=severity,
+                 status=status,
+                 hostname=hostname,
+                 username=username,
+                 source_ip=source_ip,
+                 alert_type=alert_type,
+                 notes=notes
+             ) }}">
+                 Next
+             </a>
+             {% endif %}
+         </div>
+         {% else %}
+         <p>No alerts found matching the current filters.</p>
+         {% endif %}
+    </section>
+
+</main>
+
+
+</body>
+</html>

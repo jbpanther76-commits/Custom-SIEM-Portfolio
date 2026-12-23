@@ -1,0 +1,28 @@
+# Custom SIEM trusted-network configuration
+# Example only. Do not use directly in production.
+#
+# Install configured values in:
+# /etc/siem/home-network.conf
+#
+# Required ownership: root:root
+# Required permissions: 600
+
+# Authorized network interface
+SIEM_INTERFACE="REPLACE_INTERFACE"
+
+# Authorized NetworkManager connection
+SIEM_CONNECTION_NAME="REPLACE_CONNECTION_NAME"
+SIEM_CONNECTION_UUID="REPLACE_CONNECTION_UUID"
+
+# Reserved SIEM server address and gateway
+SIEM_IPV4_CIDR="REPLACE_IPV4_CIDR"
+SIEM_GATEWAY="REPLACE_GATEWAY"
+
+# User running the SIEM collector
+SIEM_SERVICE_USER="REPLACE_SERVICE_USER"
+
+# Required security files
+SIEM_TLS_CERT_FILE="REPLACE_SERVER_CERT_PATH"
+SIEM_TLS_KEY_FILE="REPLACE_SERVER_KEY_PATH"
+SIEM_TLS_CA_FILE="REPLACE_ROOT_CA_CERT_PATH"
+SIEM_TLS_ALLOWLIST_FILE="REPLACE_CLIENT_ALLOWLIST_PATH"

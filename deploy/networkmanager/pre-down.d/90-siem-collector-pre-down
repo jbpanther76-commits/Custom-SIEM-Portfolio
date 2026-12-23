@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+config="/etc/siem/home-network.conf"
+service="siem-mtls-collector.service"
+
+# Only respond to pre-down events.
+[[ "${2:-}" == "pre-down" ]] || exit 0
+
+stop_collector() {
+    /usr/bin/systemctl stop "$service"
+
+    if /usr/bin/systemctl is-active --quiet "$service"; then
+        echo "Collector shutdown failed"
+        exit 1
+    fi
+
+    echo "Collector stopped before network disconnect: True"
+}
+
+# Fail closed if the protected configuration is unavailable.
+if [[ ! -f "$config" || -L "$config" ]] ||
+   [[ "$(/usr/bin/stat -c '%u' "$config")" != "0" ]] ||
+   [[ "$(/usr/bin/stat -c '%a' "$config")" != "600" ]]; then
+    stop_collector
+    exit 0
+fi
+
+# Read interface name as data, not shell code.
+iface=$(
+    /usr/bin/sed -nE \
+        's/^SIEM_INTERFACE="([^"]+)"$/\1/p' \
+        "$config"
+)
+
+# Reject an invalid interface configuration.
+if [[ ! "$iface" =~ ^[a-zA-Z0-9_.:-]{1,15}$ ]]; then
+    stop_collector
+    exit 0
+fi
+
+# Ignore disconnections on unrelated interfaces.
+[[ "${1:-}" == "$iface" ]] || exit 0
+
+stop_collector

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM Alert History</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+<header>
+    <h1>SIEM Alert History</h1>
+
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/events">Events</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/history">History</a>
+        <a href="/logout">Logout</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="section">
+        <h2>Filter History</h2>
+
+        <form method="get" action="/history">
+           <div>
+               <label for="alert_id">Alert ID</label>
+               <input
+                   type="text"
+                   id="alert_id"
+                   name="alert_id"
+                   value="{{ alert_id }}"
+               >
+           </div>
+
+           <div>
+                <label for="action">Action</label>
+                <input
+                    type="text"
+                    id="action"
+                    name="action"
+                    value="{{ action }}"
+                >
+           </div>
+
+           <div>
+                <button type="submit">Apply Filter</button>
+                <a href="/history">Clear Filter</a>
+           </div>
+       </form>
+
+       {% if alert_id %}
+       <p>
+           Action filters:
+           {% if alert_id %} Alert ID={{ alert_id }}{% endif %}
+           {% if action %} Action={{ action }}{% endif %}
+       </p>
+       {% endif %}
+    </section>
+
+    <section class="section" id="history_results">
+        <h2>Alert History</h2>
+
+        <p>Results: {{ history|length }}</p>
+
+        {% if history %}
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>History ID</th>
+                    <th>Alert ID</th>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                    <th>Old Value</th>
+                    <th>New Value</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in history %}
+                <tr>
+                    <td>{{ item.history_id }}</td>
+
+                    <td>
+                        <a href="{{ url_for('alert_details', alert_id=item.alert_id) }}">
+                            {{ item.alert_id }}
+                        </a>
+                    </td>
+
+                    <td>{{ item.timestamp.replace("T", " ")[:19] }}</td>
+
+                    <td>
+                       <span class="action-badge action-{{ item.action|lower }}">
+                           {{ item.action }}
+                       </span>
+                    </td>
+
+                    <td>{{ item.old_value }}</td>
+                    <td>{{ item.new_value }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+         </table>
+
+         <div class="pagination-controls">
+
+             {% if page > 1 %}
+             <a href="{{ url_for(
+                 'history',
+                 page=page - 1,
+                 alert_id=alert_id,
+                 action=action
+             ) }}#history-results">
+                 Previous
+             </a>
+             {% endif %}
+
+             <span>Page {{ page }}</span>
+
+             {% if has_next %}
+             <a href="{{ url_for(
+                 'history',
+                 page=page + 1,
+                 alert_id=alert_id,
+                 action=action
+             ) }}#history-results">
+                 Next
+             </a>
+             {% endif %}
+
+         </div>
+
+         {% else %}
+         <p>No alert history found.</p>
+         {% endif %}
+
+    </section>
+
+</main>
+
+</body>
+</html>

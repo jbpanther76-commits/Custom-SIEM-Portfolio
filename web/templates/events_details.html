@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM Event Details</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header>
+    <h1>SIEM Event Details</h1>
+
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/events">Events</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/history">History</a>
+        <a href="/logout">Logout</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="section events-details">
+        <h2>Event #{{ event.id }}</h2>
+
+        <div class="event-summary-row">
+            <div>
+                <strong>Severity</strong>
+                <a href="{{ url_for('events', severity=event.severity) }}">
+                   <span class="severity-badge severity-{{ event.severity|lower }}">
+                       {{ event.severity }}
+                   </span>
+                </a>
+            </div>
+
+            <div>
+                 <strong>Hostname</strong>
+                 <a href="{{ url_for('events', hostname=event.hostname) }}">
+                    {{ event.hostname }}
+                 </a>
+            </div>
+
+            <div>
+                 <strong>Username</strong>
+                 <a href="{{ url_for('events', username=event.username) }}">
+                     {{ event.username }}
+                 </a>
+            </div>
+
+            <div>
+                 <strong>Source IP</strong>
+                 <a href="{{ url_for('events', source_ip=event.source_ip) }}">
+                     {{ event.source_ip }}
+                 </a>
+            </div>
+        </div>
+
+        <h3>Event Metadata</h3>
+
+        <p><strong>Timestamp:</strong> {{ event.timestamp.replace("T", " ")[:19] }}</p>
+        <p><strong>Event ID:</strong> {{ event.event_id }}</p>
+        
+        <p>
+           <strong>Event Type:</strong>
+           <a href="{{ url_for('events', event_type=event.event_type) }}">
+               {{ event.event_type }}
+           </a>
+        </p>
+       
+        <p><strong>Destination IP:</strong> {{ event.destination_ip }}</p>
+        <p><strong>Message:</strong> {{ event.message }}</p>
+    </section>
+
+    <section class="section">
+        <a href="{{ url_for('events') }}">
+            Back to Events
+        </a>
+    </section>
+
+</main>
+
+</body>
+</html>

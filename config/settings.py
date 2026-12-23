@@ -1,0 +1,30 @@
+from pathlib import Path
+
+# Project paths
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATABASE_PATH = BASE_DIR / "database" / "siem.db"
+LOG_DIR = BASE_DIR / "logs"
+EXPORT_DIR = BASE_DIR / "exports"
+
+# Detection settings
+DETECTION_INTERVAL_SECONDS = 10
+
+# Detection thresholds
+FAILED_LOGIN_THRESHOLD = 3
+FAILED_LOGIN_WINDOW_SECONDS = 60
+SUSPICIOUS_IP_THRESHOLD = 5
+PORT_SCAN_THRESHOLD = 5
+PORT_SCAN_WINDOW_SECONDS = 30
+
+# Severity settings
+HIGH_SEVERITY_LEVEL = "high"
+
+# Collector settings
+COLLECTOR_HOST = "127.0.0.1"
+COLLECTOR_PORT = 9999
+MAX_EVENT_SIZE = 8192
+CLIENT_TIMEOUT_SECONDS = 10
+COLLECTOR_BACKLOG = 20
+COLLECTOR_LOG_PATH = LOG_DIR / "collector.log"
+COLLECTOR_LOG_MAX_BYTES = 1048576
+COLLECTOR_LOG_BACKUP_COUNT = 3

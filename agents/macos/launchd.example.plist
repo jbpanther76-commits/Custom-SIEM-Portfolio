@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+ "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.customsiem.macos-agent</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/Users/REPLACE_WITH_MACOS_USER/siem-macos-agent/run_macos_agent.py</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>SIEM_HOST</key>
+        <string>192.0.2.10</string>
+    </dict>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/REPLACE_WITH_MACOS_USER/siem-macos-agent</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StartInterval</key>
+    <integer>300</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/REPLACE_WITH_MACOS_USER/siem-macos-agent/agent-output.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/REPLACE_WITH_MACOS_USER/siem-macos-agent/agent-error.log</string>
+</dict>
+</plist>

@@ -1,0 +1,17 @@
+[Unit]
+Description=SIEM trusted home-network runtime verification
+Documentation=man:systemd.service(5)
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+
+ExecStart=/usr/local/libexec/siem/enforce_home_runtime.sh
+
+TimeoutStartSec=30
+NoNewPrivileges=true
+UMask=0077
+
+StandardOutput=journal
+StandardError=journal

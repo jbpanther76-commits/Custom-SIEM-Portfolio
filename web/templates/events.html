@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM Events</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>SIEM Events</h1>
+
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/events">Events</a>
+            <a href="/alerts">Alerts</a>
+            <a href="/history">History</a>
+            <a href="/logout">Logout</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="section">
+            <h2>Filter Events</h2>
+
+            <form method="get" action="/events">
+                <div>
+                    <label for="severity">Severity</label>
+                    <input type="text" id="severity" name="severity" value="{{ severity }}">
+                </div>
+
+                <div>
+                    <label for="hostname">Hostname</label>
+                    <input type="text" id="hostname" name="hostname" value="{{ hostname }}">
+                </div>
+
+                <div>
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" value="{{ username }}">
+                </div>
+
+                <div>
+                    <label for="event_type">Event Type</label>
+                    <input type="text" id="event_type" name="event_type" value="{{ event_type }}">
+                </div>
+
+                <div>
+                    <label for="source_ip">Source IP</label>
+                    <input type="text" id="source_ip" name="source_ip" value="{{ source_ip }}">
+                </div>
+
+                <div>
+                    <label for="message">Message</label>
+                    <input type="text" id="message" name="name" value="{{ message }}">
+                </div>
+
+                <div>
+                    <button type="submit">Apply Filter</button>
+                    <a href="/events">Clear Filters</a>
+                </div>
+            </form>
+            {% if severity or hostname or username or event_type or source_ip or message %}
+            <p>
+                Active filters:
+                {% if severity %} Severity={{ severity }}{% endif %}
+                {% if hostname %} Hostname={{ hostname }}{% endif %}
+                {% if username %} Username={{ username }}{% endif %}
+                {% if event_type %} Event Type={{ event_type }}{% endif %}
+                {% if source_ip %} Source IP={{ source_ip }}{% endif %}
+                {% if message %} Message={{ message }}{% endif %}
+            </p>
+            {% endif %}
+        </section>
+
+        <section class="section">
+            <h2>Events</h2>
+            <p>Showing {{ events|length }} event(s)</p>
+           
+            {% if events %}
+            <table class="events-table">
+               <thead>
+                   <tr>
+                      <th>ID</th>
+                      <th>Timestamp</th>
+                      <th>Hostname</th>
+                      <th>Username</th>
+                      <th>Event Type</th>
+                      <th>Source IP</th>
+                      <th>Severity</th>
+                      <th>Message</th>
+                  </tr>
+             </thread>
+             <tbody>
+                 {% for event in events %}
+                 <tr>
+                     <td>
+                        <a class="event-id-link" href="{{ url_for('events_details', event_id=event.id) }}">
+                            {{ event.id }}
+                        </a>
+                     </td>
+
+                     <td>{{ event.timestamp.replace("T", " ")[:19] }}</td>
+
+                     <td>
+                        <a href="{{ url_for('events', hostname=event.hostname) }}">
+                               {{ event.hostname }}
+                        </a>
+                     </td>
+
+                     <td>
+                        <a href="{{ url_for('events', username=event.username) }}">
+                            {{ event.username }}
+                        </a>
+                     </td>
+
+                     <td>
+                        <a href="{{ url_for('events', event_type=event.event_type) }}">
+                            {{ event.event_type }}
+                        </a>
+                     </td>
+
+                     <td>
+                        <a href="{{ url_for('events', source_ip=event.source_ip) }}">
+                            {{ event.source_ip }}
+                        </a>
+                     </td>
+
+                     <td>
+                        <a href="{{ url_for('events', severity=event.severity) }}">
+                            <span class="severity-badge severity-{{ event.severity|lower }}">
+                               {{ event.severity }}
+                            </span>
+                        </a>
+                     </td>
+
+                     <td>{{ event.message }}</td>
+                 </tr>
+                 {% endfor %}
+             </tbody>
+         </table>
+
+         <div class="pagination-controls">
+
+             {% if page > 1 %}
+             <a href="{{ url_for(
+                 'events',
+                 page=page - 1,
+                 severity=severity,
+                 hostname=hostname,
+                 username=username,
+                 event_type=event_type,
+                 source_ip=source_ip,
+                 message=message
+             ) }}">
+                 Previous
+             </a>
+             {% endif %}
+
+             <span>Page {{ page }}</span>
+
+             {% if has_next %}
+             <a href="{{ url_for(
+                 'events',
+                 page=page + 1,
+                 severity=severity,
+                 hostname=hostname,
+                 username=username,
+                 event_type=event_type,
+                 source_ip=source_ip,
+                 message=message
+             ) }}">
+                 Next
+             </a>
+             {% endif %}
+
+         </div>
+
+         {% else %}
+         <p>No events found matching the current filters.</p>
+         {% endif %}
+     </section>
+ </main>
+</body>
+</html>

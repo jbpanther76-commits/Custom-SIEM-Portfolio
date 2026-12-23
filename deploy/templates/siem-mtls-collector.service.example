@@ -1,0 +1,39 @@
+[Unit]
+Description=Custom SIEM mTLS Event Collector
+Wants=network-online.target
+Requires=nftables.service
+After=network-online.target nftables.service
+
+[Service]
+Type=simple
+
+User=REPLACE_SIEM_USER
+Group=REPLACE_SIEM_GROUP
+WorkingDirectory=REPLACE_SIEM_DIRECTORY
+
+Environment=HOME=REPLACE_SIEM_HOME
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+Environment=SIEM_TLS_LISTEN_HOST=REPLACE_LAN_IPV4
+Environment=SIEM_TLS_ALLOW_LAN=yes
+
+Environment=SIEM_TLS_CERT_FILE=REPLACE_SERVER_CERT_PATH
+Environment=SIEM_TLS_KEY_FILE=REPLACE_SERVER_KEY_PATH
+
+ExecStartPre=+/usr/bin/bash REPLACE_STARTUP_GUARD_PATH
+
+ExecStart=REPLACE_PYTHON_PATH -u REPLACE_SIEM_DIRECTORY/collector/tls_event_collector.py
+
+Restart=no
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+UMask=0077
+NoNewPrivileges=true
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="us">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIEM Alert Details</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<header>
+    <h1>SIEM Alert Details</h1>
+    {% set message = request.args.get("message") %}
+
+    {% if message %}
+        {% if message == "No changes were made." %}
+            <section class="feedback-message feedback-neutral">
+                 <p>{{ message }}</p>
+            </section>
+        {% else %}
+            <section class="feedback-message feedback-success">
+                 <p>{{ message }}</p>
+            </section>
+        {% endif %}
+    {% endif %}
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="/events">Events</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/history">History</a>
+        <a href="/logout">Logout</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="section alert-details">
+        <h2>Alert #{{ alert.alert_id }}</h2>
+
+        <div class="alert-summary-row">
+            <div>
+                 <strong>Severity</strong>
+                 <a href="{{ url_for('alerts', severity=alert.severity) }}">
+                     <span class="severity-badge severity-{{ alert.severity|lower }}">
+                     {{ alert.severity }}
+                     </span>
+                 </a>
+            </div>
+
+            <div>
+                 <strong>Status</strong>
+                 <a href="{{ url_for('alerts', status=alert.status) }}">
+                     <span class="status-badge status-{{ alert.status|lower }}">
+                     {{ alert.status }}
+                     </span>
+                 </a>
+            </div>
+
+            <div>
+                 <strong>Source IP</strong>
+                 <a href="{{ url_for('alerts', source_ip=alert.source_ip) }}">
+                     {{ alert.source_ip }}
+                 </a>
+            </div>
+
+            <div>
+                 <strong>Username</strong>
+                 <a href="{{ url_for('alerts', username=alert.username) }}">
+                     {{ alert.username }}
+                 </a>
+            </div>
+        </div>
+
+        <div class="alert-secondary-summary">
+            <div>
+                 <strong>Alert Type</strong>
+                 <a href="{{ url_for('alerts', alert_type=alert.alert_type) }}">
+                     {{ alert.alert_type }}
+                 </a>
+            </div>
+
+            <div>
+                 <strong>Hostname</strong>
+                 <a href="{{ url_for('alerts', hostname=alert.hostname) }}">
+                     {{ alert.hostname }}
+                 </a>
+            </div>
+        </div>
+        
+        <h3>Alert Metadata</h3>
+
+        <p><strong>Timestamp:</strong> {{ alert.timestamp.replace("T", " ")[:19] }}</p>
+        <p><strong>Failed Attempts:</strong> {{ alert.failed_attempts }}</p>
+        <p><strong>Notes:</strong> {{ alert.notes }}</P>
+        <p><strong>Rule ID:</strong> {{ alert.rule_id or "N/A" }}</p>
+        <p><strong>Rule Name:</strong> {{ alert.rule_name or "N/A" }}</p>
+        <p><strong>MITRE Tactic:</strong> {{ alert.mitre_tactic or "N/A" }}</p>
+        <p><strong>MITRE Technique:</strong> {{ alert.mitre_technique }}</p>
+    </section>
+
+    <section class="section">
+        <h2>Update Alert Status</h2>
+
+        <form method="post" action="{{ url_for('alert_details', alert_id=alert.alert_id) }}">
+            <input type="hidden" name="action" value="status">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <label for ="status">Status</label>
+
+            <select id="status" name="status">
+                <option value="open"
+                    {% if alert.status == "open" %}selected{% endif %}>
+                    Open
+                </option>
+
+                <option value="acknowledged"
+                    {% if alert.status == "acknowledged" %}selected{% endif %}>
+                    Acknowledged
+                </option>
+
+                <option value="closed"
+                    {% if alert.status == "closed" %}selected{% endif %}>
+                    Closed
+                </option>
+             </select>
+
+             <button type="submit" class="btn btn-primary">Update Status</button>
+         </form>
+    </section>
+
+    <section class="section">
+        <h2>Update Alert Notes</h2>
+
+        <form method="post" action="{{ url_for('alert_details', alert_id=alert.alert_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <label for="notes">Analyst Notes</label>
+
+            <textarea
+                id="notes"
+                name="notes"
+                rows="4"
+                cols="60"
+            >{{ alert.notes or "" }}</textarea>
+
+            <button type="submit" name="action" value="notes" class="btn btn-primary">Update Notes</button>
+            <button type="submit" name="action" value="clear_notes" class="btn btn-danger">Clear Notes</button>
+        </form>
+    </section>
+
+    <section class="section">
+        <h2>Alert History</h2>
+
+        {% if history %}
+        <table class="slert-history-table">
+            <thead>
+                <tr>
+                    <th>History ID</th>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                    <th>Old Value</th>
+                    <th>New Value</th>
+                </tr>
+            </thead>
+
+            <tbody>
+               {% for row in history %}
+               <tr>
+                   <td>{{ row.history_id }}</td>
+                   <td>{{ row.timestamp.replace("T", " ")[:19] }}</td>
+
+                   <td>
+                       <span class="action-badge action-{{ row.action|lower }}">
+                           {{ row.action }}
+                       </span>
+                   </td>
+
+                   <td>{{ row.old_value }}</td>
+                   <td>{{ row.new_value }}</td>
+               </tr>
+              {% endfor %}
+            </tbody>
+         </table>
+         {% else %}
+         <p>No history found for this alert.</p>
+         {% endif %}     
+     </section>
+
+     <section class="section">
+         <h2>Related Activity</h2>
+
+         <a class="activity-link" href="{{ url_for('events', source_ip=alert.source_ip) }}">
+             View Related Events
+         </a>
+
+         <br>
+
+         <a class="activity-link" href="{{ url_for('events', username=alert.username) }}">
+             View Events for Username
+         </a>
+
+         <br>
+
+         <a class="activity-link" href="{{ url_for('events', hostname=alert.hostname) }}">
+             View Events for Hostname
+         </a>
+
+         <br>
+
+         <a class="activity-link" href="{{ url_for('history', alert_id=alert.alert_id) }}">
+             View Full Alert History
+         </a>
+
+         <br>
+
+         <a class="activity-link" href="{{ url_for('alerts') }}">
+             Back to Alerts
+         </a>
+     </section>
+
+</main>
+
+</body>
+</html>
